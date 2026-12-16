@@ -1,0 +1,430 @@
+/* Scriptorium: the reader (pick A, the open book) and the hero's book (pick 1), on the campaign's paper.
+   The four papers and boards are Lorekeeper's; the carved tabs and the wood are the Handouts book's. */
+@font-face { font-family: "Scr Almendra"; src: url(../assets/fonts/Almendra-400.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: "Scr Garamond"; src: url(../assets/fonts/EBGaramond-400.woff2) format("woff2"); font-style: normal; font-display: swap; }
+@font-face { font-family: "Scr Garamond"; src: url(../assets/fonts/EBGaramond-400i.woff2) format("woff2"); font-style: italic; font-display: swap; }
+@font-face { font-family: "Scr Fell"; src: url(../assets/fonts/IMFellEnglishSC-400.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: "Scr Cormorant"; src: url(../assets/fonts/CormorantGaramond-600.woff2) format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Scr Runic"; src: url(../assets/fonts/NotoSansRunic-400.woff2) format("woff2"); font-display: swap; }
+
+.scr-board { --paper: url(../assets/book/scholar-paper.jpg); --paper-c: #f1eee6; --board: url(../assets/book/scholar-board.webp); --board-c: #22385f;
+  --plate: #22385f; --rub: #26406e; --trim: #dfe5ee; --ink: #1f2430; --dim: #55596a; --field: rgba(34, 56, 95, .07); --rule-c: rgba(31, 36, 48, .25); --on-plate: #fff;
+  --disp: "Scr Cormorant", "Cormorant Garamond", "Scr Garamond", serif; --read: "Scr Garamond", "EB Garamond", Georgia, serif; --runefont: "Scr Garamond", serif; --runes: "§";
+  --wood: url(../assets/book/wood.png); }
+.scr-board[data-theme="norse"] { --paper: url(../assets/book/norse-paper.jpg); --paper-c: #efe5cf; --board: url(../assets/book/norse-board.webp); --board-c: #213650;
+  --plate: #4a0f13; --rub: #8f1a1f; --trim: #c8a45c; --ink: #2b2215; --dim: #5a4630; --field: rgba(80, 52, 24, .10); --rule-c: rgba(43, 34, 21, .28); --on-plate: #f3ecd8;
+  --disp: "Scr Almendra", "Almendra", "Scr Fell", serif; --runefont: "Scr Runic", "Noto Sans Runic", sans-serif; --runes: "ᛊᚲᚱᛁᛈᛏᛟᚱᛁᚢᛗ · ᛟᚠ · ᚦᛖ · ᛊᛖᚱᛈᛖᚾᛏ · ᛊᛖᚨ"; }
+.scr-board[data-theme="gothic"] { --paper: url(../assets/book/gothic-paper.jpg); --paper-c: #ece4d4; --board: url(../assets/book/gothic-board.webp); --board-c: #2a1418;
+  --plate: #2a1418; --rub: #8a1418; --trim: #d8d2c8; --ink: #231a17; --dim: #5d4a44; --field: rgba(90, 20, 24, .07); --rule-c: rgba(35, 26, 23, .28); --on-plate: #efe6e0;
+  --disp: "Scr Fell", "IM Fell English SC", serif; --runefont: "Scr Fell", serif; --runes: "✠"; }
+.scr-board[data-theme="lich"] { --paper: url(../assets/book/lich-night.jpg); --paper-c: #17131d; --board: url(../assets/book/lich-board.webp); --board-c: #1b1426;
+  --plate: #1b1426; --rub: #c7a6f0; --trim: #b4a0d8; --ink: #e8e0d2; --dim: #b8aec6; --field: rgba(255, 255, 255, .06); --rule-c: rgba(232, 224, 210, .25); --on-plate: #e8e0f2;
+  --disp: "Scr Fell", "IM Fell English SC", serif; --runefont: "Scr Fell", serif; --runes: "◈"; }
+
+/* ---------- the window ---------- */
+.scr-app { min-width: 520px; min-height: 420px; }
+.scr-app > .window-content { padding: 0; overflow: hidden; background: #1b1813; }
+/* 0.5.2: the frame around the book follows Foundry's light theme (the book keeps the campaign's paper and board) */
+body.theme-light .scr-app > .window-content, .scr-app.themed.theme-light > .window-content { background: #e4dccb; }
+.scr-board { position: relative; height: 100%; padding: 26px 34px 18px 18px; background: var(--board-c) var(--board) center / cover; container-type: inline-size; color-scheme: light; }
+.scr-board[data-theme="lich"] { color-scheme: dark; }
+.scr-book { position: relative; height: 100%; display: grid; grid-template-columns: minmax(230px, .8fr) minmax(0, 1.2fr); }
+.scr-leaf { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; color: var(--ink); font-family: var(--read); font-size: 16px; line-height: 1.5;
+  background: var(--paper-c) var(--paper) 0 0 / 420px; }
+.scr-leaf.scr-l { border-radius: 3px 0 0 3px; box-shadow: inset -26px 0 30px -22px rgba(0, 0, 0, .5); padding: 34px 24px 10px 26px; gap: 10px; }
+.scr-leaf.scr-r { border-radius: 0 3px 3px 0; box-shadow: inset 26px 0 30px -22px rgba(0, 0, 0, .45); padding: 34px 40px 10px 30px; }
+.scr-rune { position: absolute; top: 10px; left: 26px; right: 26px; text-align: center; overflow: hidden; white-space: nowrap; font-family: var(--runefont); font-size: 12px; letter-spacing: .3em; color: var(--dim); pointer-events: none; }
+.scr-rune::before { content: var(--runes); }
+.scr-app a { color: inherit; cursor: pointer; }
+.scr-app a:hover { text-shadow: none; }
+.scr-app :focus-visible { outline: 2px solid var(--rub); outline-offset: 2px; }
+.scr-none { font-style: italic; color: var(--dim); margin: 6px 0; }
+.scr-app h2, .scr-app h3, .scr-app h4, .scr-app h5 { border: 0; font-family: var(--disp); font-weight: 400; color: var(--rub); margin: 0; text-wrap: balance; }
+
+/* bookmarks: ribbons over the top edge */
+.scr-ribbons { position: absolute; top: -26px; right: 52px; z-index: 2; display: flex; flex-direction: row-reverse; gap: 7px; max-width: 44%; overflow: hidden; padding-bottom: 6px; }
+.scr-ribbon { writing-mode: vertical-rl; transform: rotate(180deg); max-height: 74px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; letter-spacing: .06em;
+  color: var(--on-plate) !important; background: var(--rub); padding: 8px 3px 14px; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 92%, 0 100%); box-shadow: 0 2px 3px rgba(0, 0, 0, .4); }
+.scr-ribbon.r1 { background: var(--plate); }
+.scr-ribbon.r2 { background: color-mix(in srgb, var(--trim) 80%, #000); color: #1a140c !important; }
+.scr-ribbon:hover { max-height: 160px; }
+
+/* search and contents */
+.scr-search { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--rule-c); padding-bottom: 4px; color: var(--dim); }
+.scr-search input { flex: 1; min-width: 0; border: 0; background: transparent; box-shadow: none; font: italic 15.5px var(--read); color: var(--ink); height: auto; padding: 2px 0; }
+.scr-search input:focus { outline: none; box-shadow: none; }
+.scr-search button { all: unset; cursor: pointer; padding: 0 4px; color: var(--dim); }
+.scr-toc { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--rule-c) transparent; padding-right: 4px; }
+.scr-toc h5 { font-size: 19px; margin: 10px 0 2px; }
+.scr-toc h5:first-child { margin-top: 0; }
+.scr-toc .scr-here { font-size: 21px; }
+.scr-pg, .scr-j, .scr-fh { display: flex; align-items: baseline; gap: 6px; padding: 1px 0; font-size: 15.5px; line-height: 1.45; }
+.scr-pg .nm, .scr-j .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scr-pg .dots { flex: 1; min-width: 10px; border-bottom: 1px dotted var(--rule-c); transform: translateY(-4px); }
+.scr-pg small { color: var(--dim); font-style: italic; font-size: 12.5px; }
+.scr-pg.on, .scr-j.on { color: var(--rub); }
+.scr-pg.on .nm, .scr-j.on .nm, .scr-pg:hover .nm, .scr-j:hover .nm { text-decoration: underline; text-underline-offset: 3px; }
+.scr-fh { color: var(--dim); font-size: 15px; }
+.scr-fh i { width: 10px; font-size: 11px; color: var(--rub); }
+.scr-fh::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--fc); align-self: center; }
+.scr-fb { padding-left: 14px; border-left: 1px dotted var(--rule-c); margin-left: 4px; }
+.scr-hit { display: grid; gap: 0; padding: 5px 0; border-bottom: 1px dotted var(--rule-c); }
+.scr-hit b { font-weight: 600; color: var(--ink); }
+.scr-hit small { color: var(--dim); font-style: italic; }
+.scr-hit span { font-size: 14px; color: var(--dim); }
+.scr-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding-top: 6px; font-size: 14px; color: var(--dim); }
+.scr-foot a:hover { color: var(--rub); }
+.scr-foot-r { justify-content: space-between; }
+.scr-turn { display: flex; gap: 10px; align-items: baseline; margin-left: auto; font-variant-numeric: tabular-nums; }
+.scr-turn a { font-size: 20px; line-height: 1; padding: 0 4px; }
+.scr-turn a.off { opacity: .3; pointer-events: none; }
+/* 0.6.0 (finding your way): the turn names where it goes; the trail over a page; the contents page; pages that mention this one */
+.scr-turn { gap: 12px; min-width: 0; font-size: 14px; }
+.scr-turn .scr-turn-to { display: inline-flex; align-items: baseline; gap: 4px; max-width: 190px; min-width: 0; padding: 0; font-size: 14px; }
+.scr-turn .scr-turn-to span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scr-turn .scr-turn-to.off { min-width: 0; }
+.scr-turn a.scr-turn-to:hover span { text-decoration: underline; text-underline-offset: 3px; }
+.scr-turn-at { color: var(--dim); white-space: nowrap; }
+.scr-here a { color: inherit; }
+.scr-here a:hover, .scr-here a.on { color: var(--rub); }
+.scr-crumb { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px; margin: 0 0 4px; font-size: 13.5px; color: var(--dim); font-style: italic; }
+.scr-crumb i { font-size: 11px; color: var(--rub); margin-right: 2px; }
+.scr-crumb a { color: var(--ink); font-style: normal; }
+.scr-crumb a:hover { color: var(--rub); text-decoration: underline; text-underline-offset: 3px; }
+.scr-crumb .sep { opacity: .6; }
+.scr-contents-how { font-size: 14px; color: var(--dim); margin: 0 0 10px; }
+.scr-contents { list-style: none; margin: 0; padding: 0; }
+.scr-contents li { padding: 6px 0; border-bottom: 1px dotted var(--rule-c); }
+.scr-contents a { display: flex; align-items: baseline; gap: 8px; font-size: 17px; color: var(--ink); }
+.scr-contents a:hover .nm { color: var(--rub); text-decoration: underline; text-underline-offset: 3px; }
+.scr-contents .n { min-width: 22px; text-align: right; color: var(--rub); font-variant-numeric: tabular-nums; font-size: 14px; }
+.scr-contents small { color: var(--dim); font-style: italic; font-size: 12.5px; }
+.scr-contents p { margin: 2px 0 0 30px; font-size: 14px; color: var(--dim); }
+.scr-mentions { margin-top: 18px; padding-top: 8px; border-top: 1px dotted var(--rule-c); font-size: 14.5px; }
+.scr-mentions h4 { margin: 0 0 4px; font-size: 16px; color: var(--rub); border: 0; }
+.scr-mentions ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 16px; }
+.scr-mentions small { color: var(--dim); font-style: italic; }
+.scr-mentions a:hover { color: var(--rub); text-decoration: underline; text-underline-offset: 3px; }
+
+/* open journals: carved tabs at the right edge */
+.scr-tabs { position: absolute; right: -30px; top: 30px; bottom: 30px; z-index: 2; display: flex; flex-direction: column; gap: 5px; max-width: 32px; overflow: hidden; }
+.scr-tab { position: relative; display: block; flex: 0 1 auto; min-height: 44px; border-radius: 0 4px 4px 0; background: #3a2a1c var(--wood) center / cover;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .45), 2px 1px 3px rgba(0, 0, 0, .4); }
+.scr-tab a { display: block; writing-mode: vertical-rl; max-height: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 10px 6px 20px; font-size: 13px; color: #f1e8d2; text-shadow: 0 1px 1px rgba(0, 0, 0, .6); }
+.scr-tab button { all: unset; position: absolute; bottom: 2px; left: 0; right: 0; text-align: center; font-size: 13px; line-height: 1; color: #f1e8d2; opacity: 0; cursor: pointer; }
+.scr-tab:hover button, .scr-tab button:focus-visible { opacity: .85; }
+.scr-tab.on { background: var(--paper-c) var(--paper) 0 0 / 420px; translate: -5px 0; }
+.scr-tab.on a, .scr-tab.on button { color: var(--rub); text-shadow: none; }
+.scr-tab-q { margin-top: auto; flex: none; background: var(--plate); }
+.scr-tab-q a { padding-bottom: 10px; color: var(--on-plate); }
+
+/* the page */
+.scr-page { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--rule-c) transparent; padding-right: 8px; }
+.scr-ph { margin-bottom: 8px; }
+.scr-page h2 { font-size: 29px; line-height: 1.12; }
+.scr-page h3 { font-size: 20px; margin: 10px 0 4px; }
+.scr-text { font-family: var(--read); font-size: 16.5px; line-height: 1.55; color: var(--ink); }
+.scr-text p { margin: 0 0 .7em; }
+.scr-text :is(h1, h2, h3, h4, h5) { border: 0; font-family: var(--disp); font-weight: 400; color: var(--rub); margin: .8em 0 .3em; }
+.scr-text h1 { font-size: 28px; } .scr-text h2 { font-size: 24px; } .scr-text h3 { font-size: 20px; } .scr-text h4 { font-size: 18px; }
+.scr-text img { max-width: 100%; height: auto; cursor: zoom-in; border: 0; }
+.scr-text table { border-collapse: collapse; width: 100%; background: transparent; border: 0; font-size: 15px; }
+.scr-text :is(th, td) { border-bottom: 1px dotted var(--rule-c); padding: 4px 6px; text-align: left; }
+.scr-text th { font-weight: 400; font-size: 12.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); background: transparent; }
+.scr-text tr:nth-child(even) { background: var(--field); }
+.scr-text blockquote { margin: .6em 0; padding: 4px 14px; border-left: 3px solid var(--rub); background: var(--field); font-style: italic; }
+.scr-text section.secret, .scr-secret { padding: 4px 10px; border-left: 3px solid var(--rub); background: var(--field); }
+.scr-secret::before { content: "GM only. "; font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--rub); font-style: normal; }
+.scr-app .scr-page a.content-link { background: transparent; border: 0; color: var(--rub); padding: 0; }
+.scr-app .scr-page a.content-link i { color: var(--dim); }
+.scr-figure { margin: 0; }
+.scr-figure img { max-width: 100%; border: 0; cursor: zoom-in; }
+.scr-figure figcaption { font-style: italic; color: var(--dim); text-align: center; }
+.scr-video { width: 100%; }
+.scr-pdf { width: 100%; height: 62vh; border: 1px solid rgba(0, 0, 0, .25); background: #fff; }
+.scr-empty { height: 100%; display: grid; place-items: center; font-style: italic; color: var(--dim); }
+.scr-contents-btn { display: none; }
+
+/* cards */
+.scr-role { font-style: italic; color: var(--dim); }
+.scr-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; padding: 0; list-style: none; }
+.scr-chips li { display: flex; align-items: center; gap: 4px; font-size: 13.5px; padding: 1px 9px; border-radius: 10px; border: 1px solid var(--rule-c); color: var(--dim); }
+.scr-chips li.on { color: var(--on-plate); background: var(--plate); border-color: var(--plate); }
+.scr-chips img { width: 18px; height: 18px; border: 0; object-fit: contain; margin-left: -4px; }
+.scr-npc-head { display: grid; grid-template-columns: 96px 1fr; gap: 16px; align-items: start; margin-bottom: 12px; }
+.scr-portrait { margin: 0; width: 96px; height: 118px; padding: 5px; background: #3a2a1c var(--wood) center / cover; box-shadow: 0 2px 5px rgba(0, 0, 0, .35); }
+.scr-portrait img { display: block; width: 100%; height: 100%; object-fit: cover; border: 0; }
+.scr-place-head { display: flex; gap: 14px; align-items: center; margin-bottom: 8px; }
+.scr-place-head .scr-portrait { width: 72px; height: 72px; }
+.scr-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px 20px; margin-bottom: 8px; }
+.scr-facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 0; }
+.scr-facts dt { font-size: 12.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); padding-top: 3px; }
+.scr-facts dd { margin: 0; }
+.scr-ties h3 { margin-top: 0; }
+.scr-ties ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.scr-ties li { display: flex; gap: 8px; align-items: baseline; }
+.scr-ties li::before { content: ""; flex: none; width: 7px; height: 7px; transform: rotate(45deg) translateY(-1px); background: var(--rub); }
+.scr-ties b { font-weight: 600; }
+.scr-link { display: inline-flex; gap: 6px; align-items: baseline; font-size: 14px; color: var(--rub) !important; margin-top: 6px; }
+.scr-keeper { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 10px; align-items: baseline; }
+.scr-stock { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; margin: 8px 0; background: transparent; border: 0; }
+.scr-stock th { text-align: left; font-weight: 400; font-size: 12.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); border-bottom: 1px solid var(--rule-c); padding: 4px 6px; background: transparent; }
+.scr-stock td { padding: 5px 6px; border-bottom: 1px dotted var(--rule-c); }
+.scr-stock .n { text-align: right; white-space: nowrap; }
+.scr-stock tr:nth-child(even) { background: transparent; }
+
+/* quests */
+.scr-q { display: grid; gap: 3px; padding: 9px 0; border-bottom: 1px solid var(--rule-c); }
+.scr-qlist .scr-q:last-child { border-bottom: 0; }
+.scr-q-top { display: flex; align-items: baseline; gap: 10px; }
+.scr-q-top h4 { flex: 1; font-size: 20px; color: var(--ink); }
+.scr-q-top h2 { flex: 1; }
+.scr-st { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; padding: 1px 8px; border-radius: 3px; border: 1px solid var(--rub); color: var(--rub); }
+.scr-st.done, .scr-st.failed { border-color: var(--dim); color: var(--dim); }
+.scr-by { font-style: italic; color: var(--dim); font-size: 15px; }
+.scr-obj { list-style: none; margin: 2px 0 0; padding: 0; display: grid; gap: 3px; }
+.scr-obj li { display: flex; align-items: baseline; gap: 9px; }
+.scr-box { all: unset; box-sizing: border-box; flex: none; width: 14px; height: 14px; transform: translateY(2px); border: 1.5px solid var(--dim); border-radius: 2px; position: relative; }
+button.scr-box { cursor: pointer; }
+.scr-obj li.y > span:last-child { color: var(--dim); text-decoration: line-through; text-decoration-color: var(--rub); }
+.scr-obj li.y .scr-box::after { content: ""; position: absolute; left: 3px; top: -3px; width: 5px; height: 11px; border: solid var(--rub); border-width: 0 2.5px 2.5px 0; transform: rotate(40deg); }
+.scr-obj li.hid { opacity: .75; }
+.scr-obj li.locked { color: var(--dim); }
+.scr-obj i { font-size: 11px; color: var(--dim); }
+.scr-reward { font-size: 15px; color: var(--dim); }
+.scr-reward::before { content: "Reward: "; color: var(--rub); }
+
+/* narrow window: the contents fold away behind a button */
+@container (max-width: 760px) {
+  .scr-book { grid-template-columns: minmax(0, 1fr); }
+  .scr-reader-app .scr-leaf.scr-l { display: none; position: absolute; inset: 0 40% 0 0; z-index: 3; box-shadow: 8px 0 18px rgba(0, 0, 0, .45); }
+  .scr-reader-app .contents-open .scr-leaf.scr-l { display: flex; }
+  .scr-reader-app .scr-leaf.scr-r { border-radius: 3px; }
+  .scr-contents-btn { display: inline-flex; gap: 6px; align-items: baseline; position: absolute; top: 6px; left: 20px; z-index: 1; width: auto; height: auto; line-height: 1.2; padding: 2px 8px; font: 13px var(--read); background: transparent; border: 1px solid var(--rule-c); color: var(--dim); }
+  .scr-ribbons { display: none; }
+}
+
+/* ---------- the hero's book ---------- */
+.scr-hb .scr-book { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); transition: opacity .35s .3s; }
+.scr-hb:not(.open) .scr-book { opacity: 0; pointer-events: none; transition-delay: 0s; }
+.scr-cover { position: absolute; top: 22px; bottom: 18px; left: 50%; translate: -50% 0; aspect-ratio: .72; max-width: calc(100% - 40px); display: grid; align-content: center; justify-items: center; gap: 14px; text-align: center;
+  padding: 30px; border-radius: 4px 12px 12px 4px; cursor: pointer; color: var(--on-plate); background: var(--plate) var(--board) center / cover; background-blend-mode: multiply;
+  box-shadow: inset 12px 0 16px -6px rgba(0, 0, 0, .6), 0 14px 30px rgba(0, 0, 0, .55), inset 0 0 0 3px color-mix(in srgb, var(--trim) 60%, transparent); transition: opacity .4s, transform .6s; }
+.scr-hb.open .scr-cover { opacity: 0; transform: translateX(-30%) scale(.96); pointer-events: none; }
+.scr-cover b { font-family: var(--disp); font-weight: 400; font-size: 34px; line-height: 1.05; }
+.scr-cover i { font-family: var(--disp); color: var(--trim); letter-spacing: .06em; font-size: 18px; }
+.scr-cover small { font-size: 14px; padding: 3px 12px; border: 1px solid var(--trim); border-radius: 12px; }
+.scr-glyph { display: inline-grid; place-items: center; flex: none; width: 42px; height: 42px; border-radius: 50%; font-family: var(--runefont); font-size: 22px; color: var(--on-plate); background: var(--plate); box-shadow: 0 0 0 2px var(--trim); }
+.scr-glyph.big { width: 96px; height: 96px; font-size: 52px; background: rgba(0, 0, 0, .35); box-shadow: 0 0 0 3px var(--trim), 0 0 0 7px rgba(0, 0, 0, .35); }
+.scr-hb-head { display: flex; gap: 12px; align-items: center; }
+.scr-hb-head h3 { font-size: 25px; }
+.scr-saga { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding-right: 6px; }
+.scr-guide { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 12px; }
+.scr-guide li { display: grid; gap: 2px; padding: 8px 0 0; border-top: 1px solid var(--rule-c); }
+.scr-guide a { display: flex; align-items: baseline; gap: 8px; cursor: pointer; color: var(--ink, inherit); }
+.scr-guide a b { font-family: var(--disp); font-size: 17px; font-weight: normal; }
+.scr-guide a:hover b { color: var(--rub); }
+.scr-guide .scr-n { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--dim); }
+.scr-guide span { font-size: 13px; line-height: 1.35; }
+.scr-guide em { font-size: 12.5px; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scr-saga h4 { font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); margin-top: 4px; }
+.scr-ep { font-family: var(--disp); font-size: 24px; color: var(--rub); line-height: 1.1; margin: 2px 0 0; }
+.scr-tagline { font-style: italic; color: var(--dim); margin: 0 0 6px; }
+.scr-runes { display: flex; gap: 6px; margin: 6px 0 8px; }
+.scr-runes span { display: grid; place-items: center; width: 30px; height: 36px; font-family: "Scr Runic", "Noto Sans Runic", serif; font-size: 18px; border: 1px solid var(--rule-c); border-radius: 3px; color: var(--dim); }
+.scr-runes span.lit { color: var(--on-plate); background: var(--rub); border-color: var(--rub); box-shadow: 0 0 8px color-mix(in srgb, var(--rub) 50%, transparent); }
+.scr-runes span.rev { transform: rotate(180deg); }
+.scr-goal { padding: 5px 10px; border: 1px solid var(--rule-c); border-radius: 3px; margin: 6px 0; }
+.scr-goal b { display: block; font-weight: 400; font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--rub); }
+.scr-question { font-style: italic; margin-top: 10px; padding-top: 6px; border-top: 1px dotted var(--rule-c); }
+.scr-hb-tabs { gap: 5px; }
+.scr-hb-tabs button { all: unset; box-sizing: border-box; cursor: pointer; writing-mode: vertical-rl; padding: 12px 6px; font: 13px var(--read); border-radius: 0 4px 4px 0; color: #f1e8d2;
+  background: #3a2a1c var(--wood) center / cover; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .45), 2px 1px 3px rgba(0, 0, 0, .4); text-shadow: 0 1px 1px rgba(0, 0, 0, .6); }
+.scr-hb-tabs button.on { background: var(--paper-c) var(--paper) 0 0 / 420px; color: var(--rub); text-shadow: none; translate: -5px 0; }
+.scr-entry { display: grid; gap: 2px; padding: 8px 0; border-bottom: 1px dotted var(--rule-c); }
+.scr-row { display: flex; gap: 10px; align-items: flex-start; }
+.scr-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; font-size: 12.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--dim); }
+.scr-meta b { font-family: var(--disp); font-weight: 400; font-size: 17px; letter-spacing: 0; text-transform: none; color: var(--rub); }
+.scr-row b { font-weight: 600; }
+.scr-who { color: var(--rub); }
+.scr-new { color: var(--on-plate); background: var(--rub); padding: 0 6px; border-radius: 8px; font-size: 11px; }
+.scr-seal { color: var(--on-plate); background: var(--plate); padding: 0 8px; border-radius: 9px; font-size: 11px; text-transform: none; letter-spacing: .04em; }
+.scr-acts { margin-left: auto; display: flex; gap: 10px; }
+.scr-kind { display: grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%; font-size: 12px; color: var(--on-plate); background: var(--rub); }
+.scr-kind.d { background: var(--plate); } .scr-kind.p { background: var(--dim); }
+.scr-face { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 1px solid var(--rule-c); flex: none; }
+.scr-dream { margin: 2px 0 0; font-style: italic; font-size: 15px; }
+.scr-write { display: grid; gap: 6px; margin-bottom: 6px; }
+.scr-write textarea { font: 16px var(--read); color: var(--ink); background: var(--field); border: 1px dashed var(--rule-c); border-radius: 3px; resize: vertical; min-height: 60px; }
+.scr-write button { justify-self: end; width: auto; line-height: 1.6; padding: 0 12px; font: 14px var(--read); color: var(--rub); background: transparent; border: 1px solid var(--rule-c); }
+.scr-hb .scr-leaf.scr-l { padding-top: 26px; }
+/* ---------- 0.7.0: the hero's own bindings, painted on the Bestiary's board recipe ---------- */
+@font-face { font-family: "Scr Grenze"; src: url(../assets/fonts/GrenzeGotisch-600.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: "Scr Caveat"; src: url(../assets/fonts/Caveat-600.woff2) format("woff2"); font-display: swap; }
+.scr-board[data-look="gilt"] { --board: url(../assets/looks/gilt/cover.webp); --board-c: #5c3c18; --paper: url(../assets/looks/gilt/paper.jpg); --paper-c: #f2e4c4;
+  --plate: #8a6a2a; --rub: #8a5a0c; --trim: #f0d088; --ink: #3a2a10; --dim: #806a40; --field: rgba(150, 110, 30, .08); --rule-c: rgba(150, 110, 30, .32); --on-plate: #fff4d8;
+  --disp: "Scr Cormorant", "Cormorant Garamond", serif; --tab: linear-gradient(#b08a40, #8a6a2a); --tab-fg: #fff4d8; }
+.scr-board[data-look="burnbook"] { --board: url(../assets/looks/burnbook/cover.webp); --board-c: #b04a7e; --paper: url(../assets/looks/burnbook/paper.jpg); --paper-c: #fefcfc;
+  --plate: #60001e; --rub: #a0002c; --trim: #dc3c86; --ink: #3a0618; --dim: #b06080; --field: rgba(220, 60, 134, .06); --rule-c: rgba(238, 176, 196, .8); --on-plate: #fff;
+  --disp: "Scr Grenze", "Grenze Gotisch", serif; --note: "Scr Caveat", "Caveat", cursive; --note-size: 21px; --tab: repeating-linear-gradient(45deg, #dc3c86 0 6px, #e6589a 6px 12px); --tab-fg: #fff; }
+.scr-board[data-look="bog"] { --board: url(../assets/looks/bog/cover.webp); --board-c: #26301e; --paper: url(../assets/looks/bog/paper.jpg); --paper-c: #c8c6a0;
+  --plate: #3e4a30; --rub: #3e4a20; --trim: #9aa070; --ink: #24281a; --dim: #5a5e40; --field: rgba(60, 70, 40, .08); --rule-c: rgba(60, 70, 40, .35); --on-plate: #e8e6c8;
+  --disp: "Scr Fell", "IM Fell English SC", serif; --tab: #b8b690; --tab-fg: #24281a; }
+.scr-board[data-look="starstone"] { --board: url(../assets/looks/starstone/cover.webp); --board-c: #3c4252; --paper: url(../assets/looks/starstone/paper.jpg); --paper-c: #e6e7ec;
+  --plate: #555b6c; --rub: #9a2232; --trim: #c42c38; --ink: #22242e; --dim: #5e6274; --field: rgba(150, 38, 52, .06); --rule-c: rgba(150, 38, 52, .4); --on-plate: #f2f0ee;
+  --disp: "Scr Fell", "IM Fell English SC", serif; --tab: linear-gradient(#7a8194, #5a6072); --tab-fg: #f2f0ee; }
+.scr-board[data-look="lamp"] { --board: url(../assets/looks/lamp/cover.webp); --board-c: #1a6a70; --paper: url(../assets/looks/lamp/paper.jpg); --paper-c: #f6ecd6;
+  --plate: #0e4a50; --rub: #8a6410; --trim: #e0b860; --ink: #14302f; --dim: #4e706c; --field: rgba(30, 110, 110, .07); --rule-c: rgba(30, 110, 110, .3); --on-plate: #fff4d8;
+  --disp: "Scr Almendra", "Almendra", serif; --tab: linear-gradient(#2a8a8c, #1a6a70); --tab-fg: #fff4d8; }
+.scr-board[data-look="sorrow"] { --board: url(../assets/looks/sorrow/cover.webp); --board-c: #28344a; --paper: url(../assets/looks/sorrow/paper.jpg); --paper-c: #ecedf0;
+  --plate: #28344a; --rub: #2e7a48; --trim: #dce2ea; --ink: #1a2232; --dim: #5e687a; --field: rgba(50, 70, 100, .07); --rule-c: rgba(50, 70, 100, .3); --on-plate: #eef2f6;
+  --disp: "Scr Fell", "IM Fell English SC", serif; --tab: linear-gradient(#3e4c64, #28344a); --tab-fg: #eef2f6; }
+.scr-board[data-look="obsidian"] { --board: url(../assets/looks/obsidian/cover.webp); --board-c: #1e1c1e; --paper: url(../assets/looks/obsidian/paper.jpg); --paper-c: #e8e0d4;
+  --plate: #2a2624; --rub: #c0501a; --trim: #e07a2a; --ink: #1e1a18; --dim: #6a5e54; --field: rgba(120, 60, 20, .07); --rule-c: rgba(120, 60, 20, .3); --on-plate: #f0a050;
+  --disp: "Scr Almendra", "Almendra", serif; --tab: linear-gradient(#3a3634, #1e1c1c); --tab-fg: #f0a050; }
+.scr-board[data-look="serpent"] { --board: url(../assets/looks/serpent/cover.webp); --board-c: #1c2650; --paper: url(../assets/looks/serpent/paper.jpg); --paper-c: #f0e8d4;
+  --plate: #1a2444; --rub: #8a6410; --trim: #e8c068; --ink: #141c30; --dim: #5e6070; --field: rgba(150, 110, 30, .07); --rule-c: rgba(150, 110, 30, .3); --on-plate: #f0cc78;
+  --disp: "Scr Almendra", "Almendra", serif; --tab: linear-gradient(#2e3e64, #1a2444); --tab-fg: #f0cc78; }
+.scr-board[data-look="dragonscale"] { --board: url(../assets/looks/dragonscale/cover.webp); --board-c: #7c201a; --paper: url(../assets/looks/dragonscale/paper.jpg); --paper-c: #f0e2ce;
+  --plate: #5c1810; --rub: #b03a1a; --trim: #d88a50; --ink: #2a0e0a; --dim: #7a5046; --field: rgba(150, 60, 30, .07); --rule-c: rgba(150, 60, 30, .3); --on-plate: #f4c090;
+  --disp: "Scr Almendra", "Almendra", serif; --tab: linear-gradient(#8a2a1e, #5c1810); --tab-fg: #f4c090; }
+.scr-board[data-look="marble"] { --board: url(../assets/looks/marble/cover.webp); --board-c: #5c1a2a; --paper: url(../assets/looks/marble/paper.jpg); --paper-c: #f2e6cc;
+  --plate: #4a1222; --rub: #9a6a10; --trim: #e8c068; --ink: #2a0a14; --dim: #76505a; --field: rgba(150, 110, 30, .07); --rule-c: rgba(150, 110, 30, .3); --on-plate: #f0cc78;
+  --disp: "Scr Cormorant", "Cormorant Garamond", serif; --tab: linear-gradient(#6a1c30, #4a1222); --tab-fg: #f0cc78; }
+.scr-board[data-look="abalone"] { --board: url(../assets/looks/abalone/cover.webp); --board-c: #3a4628; --paper: url(../assets/looks/abalone/paper.jpg); --paper-c: #d4d8c4;
+  --plate: #2e3a24; --rub: #8a6410; --trim: #d8b860; --ink: #1e2618; --dim: #566050; --field: rgba(60, 80, 50, .08); --rule-c: rgba(60, 80, 50, .3); --on-plate: #f0d880;
+  --disp: "Scr Fell", "IM Fell English SC", serif; --tab: linear-gradient(#4a5a38, #2e3a24); --tab-fg: #f0d880; }
+.scr-board[data-look="pewter"] { --board: url(../assets/looks/pewter/cover.webp); --board-c: #1c1c22; --paper: url(../assets/looks/pewter/paper.jpg); --paper-c: #e2e4e8;
+  --plate: #22222a; --rub: #4a5a80; --trim: #d4d8e2; --ink: #16161c; --dim: #5c5e68; --field: rgba(60, 62, 80, .07); --rule-c: rgba(60, 62, 80, .3); --on-plate: #e6eaf2;
+  --disp: "Scr Almendra", "Almendra", serif; --tab: linear-gradient(#3a3a44, #22222a); --tab-fg: #e6eaf2; }
+/* the painted board is the cover itself: no tint, the name low under its piece */
+.scr-hb[data-look] .scr-cover { aspect-ratio: 958 / 1128; background: var(--board-c) var(--board) center / 100% 100% no-repeat; background-blend-mode: normal; align-content: end; padding: 30px 30px 12%;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, .55); }
+.scr-hb[data-look]:not(.open) { background-image: linear-gradient(rgba(10, 8, 6, .62), rgba(10, 8, 6, .62)), var(--board); }
+.scr-hb[data-look] .scr-cover .scr-glyph { display: none; }
+.scr-hb[data-look] .scr-cover :is(b, i, small) { text-shadow: 0 1px 2px rgba(0, 0, 0, .85), 0 0 12px rgba(0, 0, 0, .6); }
+.scr-hb[data-look] .scr-cover small { background: rgba(0, 0, 0, .35); }
+.scr-hb[data-look] .scr-hb-tabs button:not(.on) { background: var(--tab); color: var(--tab-fg); text-shadow: none; }
+.scr-hb[data-look] .scr-hb-head .scr-glyph { background: var(--plate); }
+.scr-hb[data-look="burnbook"] .scr-text { font-family: var(--note); font-size: var(--note-size); line-height: 1.3; }
+.scr-foot .scr-look { margin-left: auto; display: inline-flex; gap: 6px; align-items: center; font-size: 13px; }
+.scr-foot .scr-look select { width: auto; height: 24px; font: 13px var(--read); color: var(--ink); background: var(--field); border: 1px solid var(--rule-c); }
+
+.scr-hb .scr-leaf.scr-r { padding-top: 26px; }
+
+/* ---------- the card editor (Foundry's own form look, a little warmer) ---------- */
+.scr-editor .scr-ed { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+.scr-editor .scr-ed label { display: grid; gap: 2px; font-size: 13px; }
+.scr-editor .scr-ed label.wide { grid-column: 1 / -1; }
+.scr-editor .scr-ed .row { display: flex; gap: 4px; }
+.scr-editor .scr-ed .row button { flex: none; width: 32px; }
+.scr-editor .scr-ed textarea { font-family: inherit; resize: vertical; }
+.scr-editor footer { grid-column: 1 / -1; display: flex; gap: 8px; justify-content: flex-end; }
+.scr-editor footer button { width: auto; }
+
+/* ---------- the sidebar doors ---------- */
+.scr-app :is(.scr-stock, .scr-text table) thead, .scr-app :is(.scr-stock, .scr-text table) thead tr { background: transparent; text-shadow: none; }
+
+/* ---------- 0.2.0: shops that sell (pick 1, buy on the line) ---------- */
+.scr-btn { display: inline-flex; align-items: center; gap: 6px; width: auto; height: auto; line-height: 1.5; padding: 1px 10px; border-radius: 3px; font: 14px var(--read); cursor: pointer;
+  border: 1px solid var(--rule-c); color: var(--rub); background: transparent; box-shadow: none; }
+.scr-btn:hover:not(:disabled) { border-color: var(--rub); box-shadow: none; }
+.scr-btn.go { border-color: var(--rub); color: var(--on-plate); background: var(--rub); }
+.scr-btn:disabled { opacity: .45; cursor: default; }
+.scr-purse { display: flex; justify-content: flex-end; align-items: baseline; gap: 8px; margin: 2px 0 4px; font-size: 14px; color: var(--dim); }
+.scr-purse b { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.scr-purse select { width: auto; height: auto; padding: 0 4px; font: 14px var(--read); color: var(--ink); background: transparent; border: 1px solid var(--rule-c); }
+.scr-ico { display: inline-block; width: 26px; height: 26px; margin-right: 8px; vertical-align: middle; border-radius: 3px; object-fit: cover; border: 0;
+  background: #3a2a1c var(--wood) center / cover; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .4); }
+.scr-stock tr.out td { color: var(--dim); text-decoration: line-through; text-decoration-color: var(--rub); }
+.scr-stock td .scr-btn { padding: 0 8px; }
+.scr-stock tr.scr-slip-row td { padding: 0 0 8px; border-bottom: 0; }
+.scr-slip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 9px 14px; background: color-mix(in srgb, var(--paper-c) 70%, #fff); border: 1px solid var(--rule-c); box-shadow: 0 6px 14px rgba(0, 0, 0, .18); }
+.scr-board[data-theme="lich"] .scr-slip { background: color-mix(in srgb, var(--paper-c) 85%, #fff); }
+.scr-qty { display: inline-flex; align-items: center; border: 1px solid var(--rule-c); border-radius: 3px; }
+.scr-qty span { padding: 0 9px; font-variant-numeric: tabular-nums; }
+.scr-qty button { all: unset; cursor: pointer; padding: 0 8px; color: var(--rub); }
+.scr-qty button:first-child { border-right: 1px solid var(--rule-c); } .scr-qty button:last-child { border-left: 1px solid var(--rule-c); }
+.scr-short { color: var(--rub); }
+
+/* ---------- 0.2.0: the encounter page (pick 1, the battle card) ---------- */
+.scr-enc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; margin-bottom: 6px; }
+.scr-diff { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; flex: none; width: 82px; height: 82px; border-radius: 50%; border: 2px solid var(--rub); color: var(--rub); text-align: center; line-height: 1.05; }
+.scr-diff b { font-family: var(--disp); font-weight: 400; font-size: 19px; }
+.scr-diff small { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--dim); font-variant-numeric: tabular-nums; }
+.scr-actions { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin: 6px 0 10px; }
+.scr-foe { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px dotted var(--rule-c); }
+.scr-foe .scr-face { width: 40px; height: 40px; }
+.scr-foe b { font-weight: 600; }
+.scr-stat { font-size: 13.5px; color: var(--dim); font-variant-numeric: tabular-nums; }
+.scr-cnt { font-family: var(--disp); font-size: 22px; color: var(--rub); }
+.scr-chips2 { display: flex; flex-wrap: wrap; gap: 6px; }
+.scr-chip { display: inline-flex; align-items: baseline; gap: 6px; font-size: 14px; padding: 1px 10px; border-radius: 12px; border: 1px solid var(--rule-c); }
+.scr-chip b { color: var(--rub); font-weight: 600; }
+.scr-chip a { color: var(--rub); text-decoration: underline; text-underline-offset: 2px; }
+.scr-encounter .scr-cols { margin-top: 10px; }
+.scr-chat-dim { color: var(--color-text-secondary, #6a5a42); font-style: italic; }
+.scr-app table.scr-stock thead, .scr-app table.scr-stock thead tr { border: 0; background: transparent; }
+.scr-foot-l { display: inline-flex; gap: 14px; }
+
+/* 0.5.2: no cover swing or page fade for players who ask their system for less motion */
+@media (prefers-reduced-motion: reduce) {
+  .scr-hb .scr-book, .scr-hb:not(.open) .scr-book, .scr-cover { transition: none; }
+  .scr-hb.open .scr-cover { transform: none; }
+}
+/* 0.5.5: pasted text keeps the book's type: a note's own inline font and size give way to the book's (headings keep theirs) */
+.scr-hb .scr-text :is([style*="font-family"], [style*="font-size"], font[face], font[size]) { font-family: inherit !important; font-size: inherit !important; }
+.scr-hb .scr-text :is(p, li, span, div, td, th, font) { font-family: inherit; }
+
+/* ---------- 0.10.0: more ways around ---------- */
+/* 1B: quick jump results, grouped by journal; the picked one is shaded */
+.scr-hit-j { margin: 10px 0 2px; font-family: var(--disp); font-size: 15px; font-weight: 400; color: var(--rub); border: 0; }
+.scr-hit { padding: 5px 6px; border-radius: 2px; }
+.scr-hit.sel { background: var(--field); box-shadow: inset 2px 0 0 var(--rub); }
+.scr-hit-how { font-family: var(--read); font-size: 12.5px; font-style: italic; color: var(--dim); margin-left: 6px; }
+/* 2A: a page's sections, under it in the Contents and under the open page on the left */
+.scr-contents .scr-contents-secs, .scr-pg-secs { display: flex; flex-wrap: wrap; gap: 0 6px; padding-left: 2.2em; font-size: 14px; line-height: 1.5; color: var(--dim); }
+.scr-pg-secs { padding: 0 0 4px 1em; font-size: 13.5px; }
+.scr-contents .scr-contents-secs a, .scr-pg-secs a { display: inline; font-size: inherit; color: var(--dim); }
+.scr-contents .scr-contents-secs a:hover, .scr-pg-secs a:hover { color: var(--rub); text-decoration: underline; text-underline-offset: 3px; }
+.scr-contents-secs .sep, .scr-pg-secs .sep { opacity: .5; }
+/* 4A: back and forward before the trail */
+.scr-hists { display: inline-flex; gap: 2px; margin-right: 6px; font-style: normal; }
+.scr-crumb .scr-hist, .scr-role .scr-hist { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 2px; color: var(--rub); }
+.scr-crumb .scr-hist i, .scr-role .scr-hist i { font-size: 14px; color: inherit; margin: 0; }
+.scr-hist:hover { background: var(--field); text-decoration: none; }
+.scr-hist.off { opacity: .3; pointer-events: none; }
+/* keys, on ? */
+.scr-r { position: relative; }
+.scr-keys { position: absolute; right: 30px; bottom: 44px; z-index: 3; width: min(340px, 80%); padding: 12px 16px; background: var(--paper-c) var(--paper) 0 0 / 420px; color: var(--ink);
+  border: 1px solid var(--rule-c); border-radius: 3px; box-shadow: 0 8px 24px rgba(0, 0, 0, .35); font-size: 14.5px; }
+.scr-keys h4 { margin: 0 0 6px; font-size: 18px; }
+.scr-keys dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0 0 8px; align-items: baseline; }
+.scr-keys dt { white-space: nowrap; } .scr-keys dd { margin: 0; color: var(--dim); }
+.scr-keys kbd, .scr-ap-slip kbd { font: 12.5px/1 var(--read); border: 1px solid var(--rule-c); border-bottom-width: 2px; border-radius: 3px; padding: 1px 5px; background: var(--field); color: var(--ink); }
+/* 3A: where this appears, the book button in an actor sheet's title bar and its slip */
+.window-header .scr-appears { display: inline-flex; align-items: center; gap: 4px; width: auto; padding: 0 6px; font-size: 12px; }
+.window-header .scr-appears span { font-variant-numeric: tabular-nums; }
+.scr-ap-slip { position: fixed; z-index: 10000; width: 280px; max-height: 60vh; overflow: auto; border-radius: 3px; box-shadow: 0 8px 24px rgba(0, 0, 0, .45); }
+.scr-ap-slip .scr-ap-in { height: auto; padding: 10px 12px; background: var(--paper-c) var(--paper) 0 0 / 420px; color: var(--ink); font-family: var(--read); font-size: 15px; line-height: 1.4; }
+.scr-ap-h { margin: 0 0 4px; font-family: var(--disp); color: var(--rub); font-size: 16px; }
+.scr-ap-slip ul { margin: 0; padding: 0; list-style: none; }
+.scr-ap-slip li { padding: 3px 0; border-bottom: 1px dotted var(--rule-c); }
+.scr-ap-slip a { color: var(--rub); cursor: pointer; }
+.scr-ap-slip a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.scr-ap-slip small { color: var(--dim); font-style: italic; }
+
+/* 0.11.0 (the owner's look A): Relics of Barovia's casebook handouts in a hero's book, a divider per arc with the days given.
+   Kept readable: dividers and dates in full ink, never faded. */
+.scr-arcs { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; margin: 2px 0 12px; font-size: 15px; color: var(--ink); }
+.scr-arcs button { all: unset; cursor: pointer; position: relative; padding: 0 3px; font-family: var(--read); font-weight: 600; font-size: 16px; }
+.scr-arcs button:hover, .scr-arcs button[aria-pressed="true"] { color: var(--rub); }
+.scr-arcs button[aria-pressed="true"]::after { content: ""; position: absolute; inset: -3px -8px; border: 1.5px solid var(--rub); border-radius: 50%; transform: rotate(-4deg); }
+.scr-arcs button:focus-visible { outline: 2px solid var(--rub); outline-offset: 4px; }
+.scr-arc { display: flex; align-items: baseline; gap: 10px; margin: 14px 0 8px; }
+.scr-arc b { font-family: var(--read); font-size: 16.5px; font-weight: 600; letter-spacing: .01em; color: var(--ink); }
+.scr-arc i { flex: 1; min-width: 14px; border-top: 1.5px solid var(--rule-c); transform: translateY(-5px); }
+.scr-arc em { font-size: 14.5px; color: var(--ink); white-space: nowrap; }
+.scr-cb { align-items: center; cursor: pointer; }
+.scr-cb .scr-meta { font-size: 13px; color: var(--ink); opacity: .85; }
+.scr-thumb { width: 44px; height: 44px; object-fit: cover; object-position: top; flex: none; border: 1px solid var(--rule-c); border-radius: 3px; background: var(--field); }

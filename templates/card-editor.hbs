@@ -1,0 +1,33 @@
+<div class="scr-ed">
+  <label class="wide">{{localize "SCRIPTORIUM.Ed.Name"}} <input type="text" name="name" value="{{name}}"></label>
+  {{#if person}}
+  <label>{{localize "SCRIPTORIUM.Ed.Role"}} <input type="text" name="role" value="{{c.role}}" placeholder="{{localize "SCRIPTORIUM.Ed.RoleEg"}}"></label>
+  <label>{{localize "SCRIPTORIUM.Ed.Attitude"}} <input type="text" name="attitude" value="{{c.attitude}}" placeholder="{{localize "SCRIPTORIUM.Ed.AttitudeEg"}}"></label>
+  <label>{{localize "SCRIPTORIUM.Ed.Faction"}} <input type="text" name="faction" value="{{c.faction}}"></label>
+  <label>{{localize "SCRIPTORIUM.Ed.Crest"}} <span class="row"><input type="text" name="crest" value="{{c.crest}}"><button type="button" data-action="pick" data-field="crest" aria-label="{{localize "SCRIPTORIUM.Ed.Pick"}}"><i class="fa-solid fa-file-image"></i></button></span></label>
+  <label class="wide">{{localize "SCRIPTORIUM.Ed.Facts"}} <textarea name="facts" rows="4" placeholder="{{localize "SCRIPTORIUM.Ed.FactsEg"}}">{{facts}}</textarea></label>
+  <label class="wide">{{localize "SCRIPTORIUM.Ed.Knows"}} <textarea name="knows" rows="3" placeholder="{{localize "SCRIPTORIUM.Ed.KnowsEg"}}">{{knows}}</textarea></label>
+  <label class="wide">{{localize "SCRIPTORIUM.Ed.Face"}} <input type="text" name="face" value="{{c.face}}" data-drop="Actor"></label>
+  {{/if}}
+  {{#if place}}
+  <label class="wide">{{localize "SCRIPTORIUM.Ed.What"}} <input type="text" name="role" value="{{c.role}}" placeholder="{{localize "SCRIPTORIUM.Ed.WhatEg"}}"></label>
+  <label>{{localize "SCRIPTORIUM.Ed.Keeper"}} <input type="text" name="keeper" value="{{c.keeper}}"></label>
+  <label>{{localize "SCRIPTORIUM.Ed.Shop"}} <input type="text" name="shop" value="{{c.shop}}" data-drop="Actor"></label>
+  <label class="wide">{{localize "SCRIPTORIUM.Ed.Stock"}} <textarea name="stock" rows="5" data-drop="Item" placeholder="{{localize "SCRIPTORIUM.Ed.StockEg"}}">{{stock}}</textarea></label>
+  {{/if}}
+  {{#if quest}}
+  <label>{{localize "SCRIPTORIUM.Ed.Giver"}} <input type="text" name="giver" value="{{c.giver}}"></label>
+  <label>{{localize "SCRIPTORIUM.Ed.State"}} <select name="status">{{#each states}}<option value="{{s}}" {{#if on}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+  <label class="wide">{{localize "SCRIPTORIUM.Ed.Objectives"}} <textarea name="objectives" rows="5" placeholder="{{localize "SCRIPTORIUM.Ed.ObjectivesEg"}}">{{objectives}}</textarea></label>
+  <label class="wide">{{localize "SCRIPTORIUM.Ed.Reward"}} <input type="text" name="reward" value="{{c.reward}}"></label>
+  {{/if}}
+  {{#if encounter}}
+  <label class="wide">{{localize "SCRIPTORIUM.Ed.Where"}} <input type="text" name="role" value="{{c.role}}" placeholder="{{localize "SCRIPTORIUM.Ed.WhereEg"}}"></label>
+  <label class="wide">{{localize "SCRIPTORIUM.Ed.Foes"}} <textarea name="foes" rows="4" data-drop="Actor" placeholder="{{localize "SCRIPTORIUM.Ed.FoesEg"}}">{{foes}}</textarea></label>
+  <label class="wide">{{localize "SCRIPTORIUM.Ed.Checks"}} <textarea name="checks" rows="3" placeholder="{{localize "SCRIPTORIUM.Ed.ChecksEg"}}">{{checks}}</textarea></label>
+  <label class="wide">{{localize "SCRIPTORIUM.Ed.Loot"}} <textarea name="loot" rows="3" data-drop="Item" placeholder="{{localize "SCRIPTORIUM.Ed.LootEg"}}">{{loot}}</textarea></label>
+  {{/if}}
+  <label class="wide">{{localize "SCRIPTORIUM.Ed.Picture"}} <span class="row"><input type="text" name="img" value="{{c.img}}"><button type="button" data-action="pick" data-field="img" aria-label="{{localize "SCRIPTORIUM.Ed.Pick"}}"><i class="fa-solid fa-file-image"></i></button></span></label>
+  <label class="wide">{{localize "SCRIPTORIUM.Ed.Secret"}} <textarea name="secret" rows="2">{{c.secret}}</textarea></label>
+  <footer><button type="button" data-action="notes"><i class="fa-solid fa-pen"></i> {{localize "SCRIPTORIUM.Ed.Notes"}}</button><button type="submit"><i class="fa-solid fa-check"></i> {{localize "SCRIPTORIUM.Ed.Save"}}</button></footer>
+</div>
