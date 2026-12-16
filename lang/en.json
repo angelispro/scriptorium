@@ -14,7 +14,7 @@
       },
       "paper": {
         "Name": "Paper",
-        "Hint": "Follows Lorekeeper's campaign theme unless you pick one.",
+        "Hint": "Follows the style picked in Lorekeeper unless you pick one.",
         "auto": "Follow Lorekeeper",
         "norse": "Norse",
         "gothic": "Gothic",
@@ -23,7 +23,7 @@
       },
       "leaveAlone": {
         "Name": "Journals these modules draw stay in Foundry's window",
-        "Hint": "Module ids. Their journals keep Foundry's window so Tonight, Lorekeeper's pages and Emporium's books keep working."
+        "Hint": "Module ids. Their journals keep Foundry's window so Lorekeeper's pages and Emporium's books keep working."
       },
       "heroBooks": {
         "Name": "Each hero's journal opens as their own book",
@@ -256,6 +256,15 @@
       "Share": "Share it out",
       "Coin": "Coin"
     },
+    "Give": {
+      "Give": "Give", "Tip": "Give this page to the party or one hero as a handout", "To": "Give this page to", "Party": "The party", "Gone": "a hero who is gone",
+      "ShowNow": "Show it now", "Preview": "See it as they will", "Row": "given: {who}",
+      "Has": "{who} can read it. Press a name again to take it back.", "Open": "Players can already read this page in its journal, whoever you give it to.", "Secrets": "Its GM secret blocks are left out of what they read.",
+      "Done": "{name} given: {who}.", "Back": "{name} taken back: {who}.",
+      "YouGot": "The GM gave you a handout: {name}", "YouGotBook": "The GM gave you a handout: {name}. It is in your book, under Handouts.",
+      "ForParty": "For the party", "ForHero": "For you", "Handout": "Handout", "NoPicture": "The picture could not be loaded. Ask the GM.",
+      "Prev": "The handout before", "Next": "The next handout", "Of": "{i} of {n}"
+    },
     "Hero": {
       "Notes": "Notes",
       "Handouts": "Handouts and dreams",
@@ -286,16 +295,19 @@
       "Fresh": "{n} new since you last opened it",
       "Shares": "The pages {who} shares with the party.",
       "SharesNone": "The pages this hero shares with the party.",
-      "NoSaga": "Your Epic Background has not been read yet.",
+      "NoSaga": "Your story has not been read yet.",
       "NoSagaPlain": "Your notes, handouts and dreams are in this book.",
+      "NoSagaHandouts": "Your notes and handouts are in this book.",
+      "NoSagaNotes": "Your notes are in this book.",
       "NoHero": "This book is not tied to a hero.",
       "GuideNotes": "What your hero remembers, written by you and the GM. The people button shares a page with the party.",
       "GuideHandouts": "What the GM has given you (the casebook's handouts by arc or chapter), and your hero's dreams, newest first.",
+      "GuideHandoutsOnly": "What the GM has given you, newest first.",
       "GuidePeople": "Who and what the party has learned about.",
       "Latest": "Newest: {name}",
       "Among": "Among them: {name}",
       "AtGlory": "(at {n} glory)",
-      "Epic": "Epic Background",
+      "Epic": "Their story",
       "Wants": "Wants",
       "Goal": "Epic goal",
       "Glory": "Glory {n}",
@@ -373,7 +385,7 @@
       "Title": "Scriptorium: two questions",
       "Intro": "Scriptorium changes nothing in this world until you answer. You can change both later in its settings.",
       "Reader": "Open journals in Scriptorium's reader?",
-      "ReaderHint": "Yes: every journal opens as a book in the reader. Journals that Raiders Campaign Journals, Lorekeeper, Angel's Emporium or Simple Calendar draw stay in Foundry's window, and you can keep any other journal there with the window button at the bottom left of the reader. No: only journals you set to the reader in their Configure Sheet. Other modules that add to Foundry's journal window do not show in the reader; Scriptorium names them once after you load.",
+      "ReaderHint": "Yes: every journal opens as a book in the reader. Journals that Lorekeeper, Angel's Emporium or Simple Calendar draw stay in Foundry's window, and you can keep any other journal there with the window button at the bottom left of the reader. No: only journals you set to the reader in their Configure Sheet. Other modules that add to Foundry's journal window do not show in the reader; Scriptorium names them once after you load.",
       "Heroes": "Make each hero a book?",
       "HeroesHint": "Yes: each player's journal in the folder {folder} opens as their hero's book, and a hero who has none gets one, shared with that player only (the folder is made if missing). No: no journal is made or changed.",
       "Later": "Closing this window is not an answer: it asks again next time you load the world.",

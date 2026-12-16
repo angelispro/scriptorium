@@ -6,6 +6,7 @@ import * as M from "./model.js";
 import { themeNow } from "./reader.js";
 import { t } from "./i18n.js";
 import { tell } from "./shop.js";
+import { givenOf, pictureOf, HandoutSheet } from "./give.js";
 
 const ID = M.ID;
 const SUITE = "rotss-suite", RCJ = "raiders-campaign-journals", LK = "the-lorekeeper", RELICS = "relics-of-barovia";
@@ -57,9 +58,14 @@ export const heroOf = (entry) => game.actors.get(entry?.getFlag?.(ID, "hero")) ?
 const seenOf = (entry) => Number(game.user.getFlag(ID, "seen")?.[entry.id]) || 0;
 
 /** Handouts the GM gave (Raiders Campaign Journals' books), newest first. */
-function handouts() {
+function handouts(actor) {
+  // 0.16.0: the pages given from the reader itself, to this hero or the party
   const out = [];
-  if (rcj()) return out; // 0.12.0: Raiders Campaign Journals' casebook lists them (with dividers) instead
+  for (const j of game.journal) for (const p of j.pages) {
+    const given = givenOf(p), at = given ? M.givenAt(given, actor?.id) : null;
+    if (at !== null && canSee(p)) out.push({ page: p, t: at, chapter: t(M.givenParty(given) ? "Give.ForParty" : "Give.ForHero"), own: true, img: pictureOf(p) });
+  }
+  if (rcj()) return out.sort((a, b) => b.t - a.t); // 0.12.0: Raiders Campaign Journals' casebook lists them (with dividers) instead
   for (const j of game.journal) {
     if (!flagOf(j, RCJ, "book")) continue;
     for (const p of j.pages) if (canSee(p)) out.push({ page: p, t: flagOf(p, RCJ, "given") ?? p._stats?.createdTime ?? 0, chapter: flagOf(p, RCJ, "chapter") ?? j.name.replace(/^Handouts:\s*/, "") });
@@ -96,13 +102,22 @@ const notesOf = (entry) => entry.pages.contents.filter(canSee).sort((a, b) => a.
 const partyNotes = (entry) => game.journal.filter((j) => j !== entry && j.getFlag?.(ID, "hero")).flatMap((j) => j.pages.contents.filter((p) => M.isShared(p.ownership) && canSee(p)))
   .sort((a, b) => (b._stats?.modifiedTime ?? 0) - (a._stats?.modifiedTime ?? 0));
 
+const isOn = (id) => !!game.modules.get(id)?.active;
+/** 0.15.1: which tabs this world can fill. Dreams and people come from other modules: a tab shows when one that fills it is
+ * on, or when something is already in it. 0.16.0: handouts are given from the reader, so their tab is always there. */
+const tabsFor = ({ dr = [], pp = [] }) => {
+  const dreams = isOn(SUITE) || dr.length > 0;
+  return { dreams, handouts: true, people: isOn(LK) || pp.length > 0 };
+};
+
 /** 0.5.6: the left leaf before a saga: one row per tab, what it holds, how many, and the newest one. */
 export function guideHTML(c) {
   const newestNote = c.notes.at(-1)?.name, newestHo = M.newestGiven(c.cb)?.title ?? c.ho[0]?.page?.name ?? c.dr[0]?.title, people = c.pp.slice(0, 3).map((p) => p.name).join(", ");
   const row = (sec, label, n, line, latest, key = "Hero.Latest") => `<li><a data-action="sec" data-sec="${sec}"><b>${label}</b><span class="scr-n">${n}</span></a><span>${line}</span>${latest ? `<em>${t(key, { name: esc(latest) })}</em>` : ""}</li>`;
+  const has = c.has ?? { dreams: true, handouts: true, people: true };
   return `<ul class="scr-guide">${row("notes", t("Hero.Notes"), c.notes.length, t("Hero.GuideNotes"), newestNote)}`
-    + `${row("handouts", t("Hero.Handouts"), (c.cb?.length ?? 0) + c.ho.length + c.dr.length, t("Hero.GuideHandouts"), newestHo)}`
-    + `${row("people", t("Hero.People"), c.pp.length, t("Hero.GuidePeople"), people, "Hero.Among")}</ul>`;
+    + `${!has.handouts ? "" : row("handouts", t(has.dreams ? "Hero.Handouts" : "Hero.HandoutsHead"), (c.cb?.length ?? 0) + c.ho.length + c.dr.length, t(has.dreams ? "Hero.GuideHandouts" : "Hero.GuideHandoutsOnly"), newestHo)}`
+    + `${!has.people ? "" : row("people", t("Hero.People"), c.pp.length, t("Hero.GuidePeople"), people, "Hero.Among")}</ul>`;
 }
 
 export class HeroBook extends foundry.applications.api.DocumentSheetV2 {
@@ -128,18 +143,19 @@ export class HeroBook extends foundry.applications.api.DocumentSheetV2 {
     if (this._seen == null) this._seen = seenOf(entry);
     // another player sees only the pages this hero shares: no saga, dreams, handouts or people
     const mine = entry.isOwner;
-    if (!mine) this._sec = "notes";
     const card = mine ? actor?.flags?.[SUITE]?.card ?? null : null;
-    const notes = notesOf(entry), party = partyNotes(entry), ho = mine ? handouts() : [], cb = (this._cb = mine ? casebook(actor) : []), dr = mine ? dreams(actor) : [], pp = mine ? people() : [];
+    const notes = notesOf(entry), party = partyNotes(entry), ho = (this._ho = mine ? handouts(actor) : []), cb = (this._cb = mine ? casebook(actor) : []), dr = mine ? dreams(actor) : [], pp = mine ? people() : [];
+    const has = tabsFor({ dr, pp });
+    if (!mine || (this._sec !== "notes" && !has[this._sec])) this._sec = "notes";
     const items = [...party.map((p) => ({ t: p._stats?.modifiedTime })), ...notes.filter((p) => (p.getFlag(ID, "by") ?? p._stats?.lastModifiedBy) !== game.user.id).map((p) => ({ t: p._stats?.modifiedTime })), ...ho.map((h) => ({ t: h.t })), ...cb.map((e) => ({ t: e.at })), ...dr.map((d) => ({ t: d.at }))];
-    return { ...ctx, entry, actor, card, notes, party, ho, cb, dr, pp, mine, fresh: M.newSince(items, this._seen), theme: themeNow(), look: M.bookLook(entry.getFlag(ID, "look"), actor?.name), picked: M.pickedLook(entry.getFlag(ID, "look")), own: M.heroLook(actor?.name), owner: entry.isOwner };
+    return { ...ctx, entry, actor, card, notes, party, ho, cb, dr, pp, has, mine, fresh: M.newSince(items, this._seen), theme: themeNow(), look: M.bookLook(entry.getFlag(ID, "look"), actor?.name), picked: M.pickedLook(entry.getFlag(ID, "look")), own: M.heroLook(actor?.name), owner: entry.isOwner };
   }
 
   async _renderHTML(c) {
     // 0.5.5: the head's round glyph only with a saga card; without one the portrait below is the hero's one picture
     const glyph = c.card?.glyph || (c.actor?.name ?? c.entry.name).trim()[0] || "?";
     const name = c.card?.name || c.actor?.name || c.entry.name;
-    const tabs = (c.mine ? [["notes", t("Hero.Notes")], ["handouts", t("Hero.Handouts")], ["people", t("Hero.People")]] : [["notes", t("Hero.SharedTab")]]).map(([k, l]) => `<button type="button" data-action="sec" data-sec="${k}" class="${k === this._sec ? "on" : ""}">${l}</button>`).join("");
+    const tabs = (c.mine ? [["notes", t("Hero.Notes")], c.has.handouts && ["handouts", t(c.has.dreams ? "Hero.Handouts" : "Hero.HandoutsHead")], c.has.people && ["people", t("Hero.People")]].filter(Boolean) : [["notes", t("Hero.SharedTab")]]).map(([k, l]) => `<button type="button" data-action="sec" data-sec="${k}" class="${k === this._sec ? "on" : ""}">${l}</button>`).join("");
     const right = this._sec === "notes" ? await this.#notesHTML(c) : this._sec === "handouts" ? await this.#handoutsHTML(c) : this.#peopleHTML(c);
     return `<div class="scr-board scr-hb${this._open ? " open" : ""}" data-theme="${c.theme}"${c.look ? ` data-look="${c.look}"` : ""}><div class="scr-book">
       <section class="scr-leaf scr-l"><div class="scr-hb-head">${c.card ? `<span class="scr-glyph">${esc(glyph)}</span>` : ""}<h3>${esc(name)}</h3></div>${this.#sagaHTML(c)}
@@ -165,7 +181,7 @@ export class HeroBook extends foundry.applications.api.DocumentSheetV2 {
     const k = c.card;
     // 0.5.4: "not read yet" is the Epic Background's words; with Raiders Suite off the book just says what it holds
     // 0.5.6: with no saga yet the leaf says what each tab holds, with its count and newest entry, and opens it on a click
-    if (!k) return `<div class="scr-saga"><figure class="scr-portrait">${portrait(c.actor)}</figure><p class="scr-none">${t(!c.actor ? "Hero.NoHero" : game.modules.get(SUITE)?.active ? "Hero.NoSaga" : "Hero.NoSagaPlain")}</p>
+    if (!k) return `<div class="scr-saga"><figure class="scr-portrait">${portrait(c.actor)}</figure><p class="scr-none">${t(!c.actor ? "Hero.NoHero" : game.modules.get(SUITE)?.active ? "Hero.NoSaga" : c.has.dreams ? "Hero.NoSagaPlain" : c.has.handouts ? "Hero.NoSagaHandouts" : "Hero.NoSagaNotes")}</p>
       ${guideHTML(c)}</div>`;
     const runes = M.litRunes(k).map((r) => `<span class="${r.lit ? "lit" : ""}${r.reversed ? " rev" : ""}" data-tooltip="${esc(r.slot)}">${esc(r.lit ? r.glyph : "·")}</span>`).join("");
     const done = (k.done ?? []).map((i) => `<li class="y"><span class="scr-box"></span><span>${esc(i.name ?? i.text ?? "")}</span></li>`).join("");
@@ -199,10 +215,10 @@ export class HeroBook extends foundry.applications.api.DocumentSheetV2 {
   }
 
   async #handoutsHTML(c) {
-    const ho = c.ho.map((h) => `<a class="scr-entry scr-row" data-action="handout" data-uuid="${h.page.uuid}"><span class="scr-kind h"><i class="fa-solid fa-envelope-open-text"></i></span><span><b>${esc(h.page.name)}</b><span class="scr-meta"><span>${esc(h.chapter)}</span><span>${day(h.t)}</span>${h.t > this._seen ? `<span class="scr-new">${t("Hero.New")}</span>` : ""}</span></span></a>`).join("");
+    const ho = c.ho.map((h) => `<a class="scr-entry scr-row" data-action="handout" data-uuid="${h.page.uuid}">${h.img ? `<img class="scr-thumb" src="${esc(h.img)}" alt="">` : '<span class="scr-kind h"><i class="fa-solid fa-envelope-open-text"></i></span>'}<span><b>${esc(h.page.name)}</b><span class="scr-meta"><span>${esc(h.chapter)}</span><span>${day(h.t)}</span>${h.t > this._seen ? `<span class="scr-new">${t("Hero.New")}</span>` : ""}</span></span></a>`).join("");
     const dr = c.dr.map((d) => `<article class="scr-entry scr-row"><span class="scr-kind d"><i class="fa-solid fa-moon"></i></span><span><b>${esc(d.title)}</b><span class="scr-meta">${d.stamp ? `<span>${esc(d.stamp)}</span>` : ""}${d.tierLabel ? `<span>${esc(d.tierLabel)}</span>` : ""}${(d.at || 0) > this._seen ? `<span class="scr-new">${t("Hero.New")}</span>` : ""}</span>${d.text ? `<p class="scr-dream">${esc(d.text)}</p>` : ""}${d.left ? `<p class="scr-role">${esc(d.left)}</p>` : ""}</span></article>`).join("");
     const cb = this.#casebookHTML(c);
-    return `${cb}${cb && !ho ? "" : `<h3>${t("Hero.HandoutsHead")}</h3>${ho || `<p class="scr-none">${t("Hero.NoHandouts")}</p>`}`}<h3>${t("Hero.Dreams")}</h3>${dr || `<p class="scr-none">${t("Hero.NoDreams")}</p>`}`;
+    return `${cb}${cb && !ho ? "" : `<h3>${t("Hero.HandoutsHead")}</h3>${ho || `<p class="scr-none">${t("Hero.NoHandouts")}</p>`}`}${c.has.dreams ? `<h3>${t("Hero.Dreams")}</h3>${dr || `<p class="scr-none">${t("Hero.NoDreams")}</p>`}` : ""}`;
   }
 
   /** 0.11.0 (look A): the casebook's handouts under a divider per arc with the days given, the day on each, and Show to keep one arc. */
@@ -266,7 +282,7 @@ export class HeroBook extends foundry.applications.api.DocumentSheetV2 {
     if (kind !== "page" && kind !== "journal") return false;
     const j = doc?.documentName === "JournalEntryPage" ? doc.parent : doc;
     if (!j || doc?.documentName === "Folder") return false;
-    return j === this.document || j.id === this.document?.id || !!j.getFlag?.(ID, "hero") || !!flagOf(j, RCJ, "book") || !!flagOf(j, LK, "lore");
+    return j === this.document || j.id === this.document?.id || !!j.getFlag?.(ID, "hero") || (doc !== j && (!!givenOf(doc) || !!this._ho?.some((h) => h.page === doc))) || !!flagOf(j, RCJ, "book") || !!flagOf(j, LK, "lore");
   }
 
   static #openBook() { this._open = true; this.render(); }
@@ -296,7 +312,12 @@ export class HeroBook extends foundry.applications.api.DocumentSheetV2 {
     // 0.5.6: the GM's client says whether it was done (before, this said Shared before anything had happened)
     game.socket.emit(`module.${ID}`, { type: "share", page: p.uuid, shared, user: game.user.id });
   }
-  static async #handout(ev, el) { const p = await foundry.utils.fromUuid(el.dataset.uuid); if (p) p.parent.sheet.render({ force: true, pageId: p.id }); }
+  // 0.16.0: a page given from the reader opens whole, on its own large sheet (a player cannot open the GM's journal it is in)
+  static async #handout(ev, el) {
+    const p = await foundry.utils.fromUuid(el.dataset.uuid), own = (this._ho ?? []).filter((h) => h.own).map((h) => h.page.uuid);
+    if (p && own.includes(p.uuid)) return HandoutSheet.show(p, own);
+    if (p) p.parent.sheet.render({ force: true, pageId: p.id });
+  }
   static async #person(ev, el) { const p = await foundry.utils.fromUuid(el.dataset.uuid); if (p) p.parent.sheet.render({ force: true, pageId: p.id }); }
   static #card() { try { game.modules.get(SUITE).api.epicBackgrounds.openPlayerApp(heroOf(this.document)); } catch (e) { console.warn(`${ID} | saga card`, e); } }
 }

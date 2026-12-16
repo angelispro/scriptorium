@@ -728,3 +728,50 @@ export function actorTargets(html) {
 
 /** 0.13.0: the handout given last (the casebook lists by chapter, so its first entry is not the newest); ties keep list order. */
 export const newestGiven = (list) => [...(list ?? [])].reduce((best, e) => (!best || (Number(e?.at) || 0) > (Number(best?.at) || 0) ? e : best), null);
+
+/* ---------- 0.16.0: handouts given from the reader ---------- */
+
+/** Can this page be handed out from the reader? Plain text and picture pages in the world; cards have their own ways. */
+export const giveable = ({ type, kind = null, hero = null, pack = null } = {}) => (type === "text" || type === "image") && !kind && !hero && !pack;
+
+/** Who has it: given.to is a list of [who, when], who being "party" or a hero's actor id. When this hero got it, or null. */
+export function givenAt(given, actorId) {
+  const row = (Array.isArray(given?.to) ? given.to : []).find(([who]) => who === "party" || who === actorId);
+  return row ? Number(row[1]) || 0 : null;
+}
+export const givenParty = (given) => (Array.isArray(given?.to) ? given.to : []).some(([who]) => who === "party");
+
+/** A press on a name: gives to it, or takes it back when it has the page already. The party replaces single heroes and back. */
+export function toggleGiven(given, who, now) {
+  const to = Array.isArray(given?.to) ? given.to : [], had = to.some(([w]) => w === who);
+  if (had) return to.filter(([w]) => w !== who);
+  return who === "party" ? [["party", now]] : [...to.filter(([w]) => w !== "party"), [who, now]];
+}
+
+/**
+ * The page's ownership for these recipients. Only levels are raised (to observer), never lowered, and each one raised is
+ * kept in `before` so taking the page back puts exactly that back; a level the GM changed by hand since is left alone.
+ * Returns { levels, before, changes }: changes is ready for page.update.
+ */
+export function givePlan({ ownership = {}, given = null, to = [], playersOf = () => [], players = [] } = {}) {
+  const levels = { ...ownership }, before = [];
+  for (const [k, was] of given?.before ?? []) if (levels[k] === 2) { if (was == null) delete levels[k]; else levels[k] = was; }
+  const raise = (k) => { if ((levels[k] ?? -1) < 2) { before.push([k, levels[k] ?? null]); levels[k] = 2; } };
+  if (to.some(([who]) => who === "party")) { raise("default"); for (const id of players) if (levels[id] != null) raise(id); }
+  else for (const [who] of to) for (const id of playersOf(who)) if (levels[id] != null || (levels.default ?? -1) < 2) raise(id);
+  const changes = {};
+  for (const k of new Set([...Object.keys(ownership), ...Object.keys(levels)])) {
+    if (levels[k] === ownership[k]) continue;
+    if (levels[k] == null) changes[`ownership.-=${k}`] = null; else changes[`ownership.${k}`] = levels[k];
+  }
+  return { levels, before, changes };
+}
+
+/** How wide a handout's sheet opens: its picture as large as the screen lets it be, whole, with room for its words. less:
+ * pixels to take off the picture's height when a long title, a caption or the arrows need them. */
+export function handoutSize(pic, view, words = false, less = 0) {
+  const maxW = Math.max(320, view.w - 60), picH = Math.max(180, view.h - (words ? 230 : 140) - less), pad = 72;
+  if (!pic?.w || !pic?.h) return { width: Math.min(780, maxW), picH };
+  const scale = Math.min(picH / pic.h, (maxW - pad) / pic.w, 2.5);
+  return { width: Math.round(Math.min(maxW, Math.max(words ? 620 : 420, pic.w * scale + pad))), picH };
+}

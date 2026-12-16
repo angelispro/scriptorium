@@ -6,6 +6,7 @@ import * as M from "./model.js";
 import { Reader, ReaderSheet, questPages, themeNow, dropSearch } from "./reader.js";
 import { HeroBook, HERO_SHEET, heroOf, onShare } from "./hero.js";
 import { doBuy, onTold } from "./shop.js";
+import { HandoutSheet, onHandout } from "./give.js";
 import { onLoot } from "./encounter.js";
 import { ensureLootPage, stashActor } from "./loot.js";
 import { offerNarrow, onPreCreatePage, onPreUpdatePage, onPreDelete, putBack, lockShops } from "./edit.js";
@@ -17,6 +18,7 @@ import { kitBooks } from "./kit-books.js";
 import { loadNotes, moveNotes } from "./gm-notes.js";
 
 const ID = M.ID;
+HandoutSheet.theme = themeNow;
 const READER_SHEET = `${ID}.ReaderSheet`;
 const DSC = () => foundry.applications.apps.DocumentSheetConfig;
 /** 0.5.1: the first-run question's state, read at init before anything is written (model.firstRun). */
@@ -29,7 +31,7 @@ Hooks.once("init", () => {
   reg("playersToo", { type: Boolean, default: true });
   reg("paper", { type: String, default: "auto",
     choices: { auto: "SCRIPTORIUM.Set.paper.auto", norse: "SCRIPTORIUM.Set.paper.norse", gothic: "SCRIPTORIUM.Set.paper.gothic", lich: "SCRIPTORIUM.Set.paper.lich", scholar: "SCRIPTORIUM.Set.paper.scholar" }, onChange: () => refreshAll() });
-  reg("leaveAlone", { type: String, default: "raiders-campaign-journals, the-lorekeeper, grand-bazaar, foundryvtt-simple-calendar" });
+  reg("leaveAlone", { type: String, default: "the-lorekeeper, grand-bazaar, foundryvtt-simple-calendar" });
   reg("heroBooks", { type: Boolean, default: true, requiresReload: true });
   reg("makeMissing", { type: Boolean, default: true });
   reg("heroFolder", { type: String, default: "Player's Journal" });
@@ -138,6 +140,7 @@ export function onSocket(raw, senderId) {
   if (!msg || !game.users.get(msg.user)) return;
   if (msg.type === "share") onShare(msg).catch((e) => console.warn(`${ID} | share`, e));
   else if (msg.type === "buy") doBuy(msg).catch((e) => console.warn(`${ID} | buy`, e));
+  else if (msg.type === "handout" && game.users.get(msg.user)?.isGM) onHandout(msg).catch((e) => console.warn(`${ID} | handout`, e));
   else if (msg.type === "loot" && game.users.get(msg.user)?.isGM) onLoot(msg);
 }
 
@@ -197,7 +200,7 @@ async function bindHeroBooks() {
  */
 export function refreshAll(what = null) {
   for (const app of foundry.applications.instances.values()) {
-    if (!(app instanceof Reader || app instanceof HeroBook) || !app.rendered) continue;
+    if (!(app instanceof Reader || app instanceof HeroBook || app instanceof HandoutSheet) || !app.rendered) continue;
     if (what && typeof app.cares === "function" && !app.cares(what)) continue;
     app.refreshSoon();
   }

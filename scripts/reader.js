@@ -8,6 +8,7 @@ import { requestBuy, buyers } from "./shop.js";
 import { placeFoes, startFight, askCheck, giveLoot } from "./encounter.js";
 import { stashApi, stashActor, emporium } from "./loot.js";
 import { isOpen, setPlayersEdit } from "./edit.js";
+import { canGive, toggleGive, slipHTML, givenOf, givenNames, HandoutSheet } from "./give.js";
 import { t } from "./i18n.js";
 
 const ID = M.ID;
@@ -53,6 +54,7 @@ export class Reader extends foundry.applications.api.ApplicationV2 {
       stashOpen: Reader.#stashOpen, stashText: Reader.#stashText, stashShare: Reader.#stashShare, playersEdit: Reader.#playersEdit, keepCore: Reader.#keepCore,
       toContents: Reader.#toContents, back: Reader.#back, fwd: Reader.#fwd, section: Reader.#section, keys: Reader.#keys,
       buy: Reader.#buy, qty: Reader.#qty, buyGo: Reader.#buyGo, buyNo: Reader.#buyNo, place: Reader.#place, fight: Reader.#fight, ask: Reader.#ask, loot: Reader.#loot, actor: Reader.#actor,
+      give: Reader.#give, giveTo: Reader.#giveTo, givePreview: Reader.#givePreview,
     },
   };
 
@@ -96,6 +98,8 @@ export class Reader extends foundry.applications.api.ApplicationV2 {
   folders = new Set();
   contentsOpen = false;
   slip = null;
+  giving = false;
+  giveShow = true;
   buyerId = null;
   hist = [];
   hAt = -1;
@@ -201,7 +205,7 @@ export class Reader extends foundry.applications.api.ApplicationV2 {
     // to them, never the journal itself (edit.js)
     const open = c.entry && isOpen(c.entry);
     const editSwitch = c.gm && c.entry && c.entry.documentName === "JournalEntry" && !c.entry.pack ? `<a data-action="playersEdit" class="${open ? "on" : ""}" data-tooltip="${esc(t(open ? "Edit.OnTip" : "Edit.OffTip"))}"><i class="fa-solid fa-${open ? "lock-open" : "lock"}"></i> ${t(open ? "Edit.On" : "Edit.Off")}</a>` : "";
-    const gmFoot = c.gm && c.entry ? `${editSwitch}<a data-action="add"><i class="fa-solid fa-plus"></i> ${t("Reader.NewPage")}</a>${c.page ? `<a data-action="edit"><i class="fa-solid fa-pen"></i> ${t("Reader.Edit")}</a><a data-action="show"><i class="fa-solid fa-eye"></i> ${t("Reader.Show")}</a>` : ""}<a data-action="core" data-tooltip="${esc(t("Reader.CoreTip"))}"><i class="fa-solid fa-up-right-from-square"></i></a>${c.entry.documentName === "JournalEntry" && !c.entry.pack ? `<a data-action="keepCore" data-tooltip="${esc(t("Reader.KeepCoreTip"))}"><i class="fa-solid fa-window-restore"></i></a>` : ""}` : "";
+    const gmFoot = c.gm && c.entry ? `${editSwitch}<a data-action="add"><i class="fa-solid fa-plus"></i> ${t("Reader.NewPage")}</a>${c.page ? `<a data-action="edit"><i class="fa-solid fa-pen"></i> ${t("Reader.Edit")}</a><a data-action="show"><i class="fa-solid fa-eye"></i> ${t("Reader.Show")}</a>${canGive(c.page) ? `<a data-action="give" class="${this.giving ? "on" : ""}" data-tooltip="${esc(t("Give.Tip"))}"><i class="fa-solid fa-hand-holding"></i> ${t("Give.Give")}</a>` : ""}` : ""}<a data-action="core" data-tooltip="${esc(t("Reader.CoreTip"))}"><i class="fa-solid fa-up-right-from-square"></i></a>${c.entry.documentName === "JournalEntry" && !c.entry.pack ? `<a data-action="keepCore" data-tooltip="${esc(t("Reader.KeepCoreTip"))}"><i class="fa-solid fa-window-restore"></i></a>` : ""}` : "";
     return `<div class="scr-board" data-theme="${c.theme}"><div class="scr-book${this.contentsOpen ? " contents-open" : ""}">
       <div class="scr-ribbons">${ribbons}</div>
       <section class="scr-leaf scr-l"><div class="scr-rune"></div>
@@ -210,7 +214,7 @@ export class Reader extends foundry.applications.api.ApplicationV2 {
         <div class="scr-foot">${gmFoot}</div></section>
       <section class="scr-leaf scr-r"><div class="scr-rune"></div><button type="button" class="scr-contents-btn" data-action="contents"><i class="fa-solid fa-list"></i> ${t("Reader.Contents")}</button>
         <div class="scr-tabs">${tabs}</div>
-        <div class="scr-page">${body}</div>
+        <div class="scr-page">${body}</div>${this.giving && c.page && canGive(c.page) ? slipHTML(c.page, this.giveShow) : ""}
         <div class="scr-foot scr-foot-r">${foot}${this.#turnHTML(c)}</div></section>
     </div></div>`;
   }
@@ -242,6 +246,7 @@ export class Reader extends foundry.applications.api.ApplicationV2 {
       hits[this.sel].scrollIntoView({ block: "nearest" });
     });
     this.element.querySelector('select[name="scr-buyer"]')?.addEventListener("change", (ev) => { this.buyerId = ev.target.value; this.render(); });
+    this.element.querySelector('input[name="scr-show"]')?.addEventListener("change", (ev) => { this.giveShow = ev.target.checked; });
     if (this._focusSearch) { this._focusSearch = false; q?.focus(); q?.setSelectionRange(q.value.length, q.value.length); }
     if (this.anchor) { const el = this.element.querySelector(`.scr-page [id="${CSS.escape(this.anchor)}"]`) ?? [...this.element.querySelectorAll(".scr-page :is(h1,h2,h3,h4)")].find((h) => h.textContent.trim().slugify?.() === this.anchor || (this._sectionText && h.textContent.trim() === this._sectionText)); el?.scrollIntoView({ block: "start" }); this.anchor = null; this._sectionText = null; }
     // links inside a page open here (the core handler does that through the sheet), pictures open large
@@ -252,7 +257,7 @@ export class Reader extends foundry.applications.api.ApplicationV2 {
   }
 
   #pagesHTML(c) {
-    const items = c.pages.map((p, i) => `<a class="scr-pg${p.id === c.page?.id ? " on" : ""}" data-action="go" data-id="${p.id}"><span class="nm">${esc(p.name)}</span><span class="dots"></span><small>${kindOf(p) ? t(`Kind.Short.${kindOf(p)}`) : (p.type === "text" ? i + 1 : esc(p.type))}</small></a>${p.id === c.page?.id ? this.#secsHTML(p, "scr-pg-secs") : ""}`).join("");
+    const items = c.pages.map((p, i) => `<a class="scr-pg${p.id === c.page?.id ? " on" : ""}" data-action="go" data-id="${p.id}"><span class="nm">${esc(p.name)}</span><span class="dots"></span><small>${c.gm && givenOf(p) ? t("Give.Row", { who: esc(givenNames(p)) }) : kindOf(p) ? t(`Kind.Short.${kindOf(p)}`) : (p.type === "text" ? i + 1 : esc(p.type))}</small></a>${p.id === c.page?.id ? this.#secsHTML(p, "scr-pg-secs") : ""}`).join("");
     // 0.6.0: the journal's name opens its contents page
     return `<h5 class="scr-here"><a data-action="toContents" class="${c.contents ? "on" : ""}" data-tooltip="${esc(t("Reader.ToContents"))}">${esc(c.entry.name)}</a></h5>${items || `<p class="scr-none">${t("Reader.OnlyName")}</p>`}`;
   }
@@ -479,6 +484,11 @@ export class Reader extends foundry.applications.api.ApplicationV2 {
     const entry = this.entryOf(this.tabs[this.at]), page = entry?.pages.get(this.tabs[this.at].p);
     if (page) foundry.documents.collections.Journal.showDialog(page);
   }
+  // 0.16.0 (the owner's pick A): give this page as a handout, from a slip over the foot
+  #pageNow() { const entry = this.entryOf(this.tabs[this.at]); return entry?.pages.get(this.tabs[this.at].p) ?? null; }
+  static #give() { this.giving = !this.giving; this.render(); }
+  static #giveTo(ev, el) { const page = this.#pageNow(); if (page) return tryIt(`give ${page.uuid}`, () => toggleGive(page, el.dataset.who, { show: this.giveShow })); }
+  static #givePreview() { const page = this.#pageNow(); if (page) return HandoutSheet.show(page); }
   static #add() {
     const entry = this.entryOf(this.tabs[this.at]); if (!entry) return;
     return tryIt("add", async () => {
