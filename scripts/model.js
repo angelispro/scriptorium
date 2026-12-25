@@ -616,7 +616,7 @@ export function priceField(cp) {
   return { value: n, denomination: "cp" };
 }
 
-/** 0.5.5: a note's byline, or "" when it only repeats the note's title ("Leif Luta" over a note named Leif Luta). */
+/** 0.5.5: a note's byline, or "" when it only repeats the note's title ("Erling Luta" over a note named Erling Luta). */
 export function byline(who, title) {
   const w = String(who ?? "").trim(), norm = (s) => String(s ?? "").trim().toLowerCase().replace(/\s+/g, " ");
   return w && norm(w) !== norm(title) ? w : "";
