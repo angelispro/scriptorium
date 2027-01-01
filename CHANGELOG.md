@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.1 (public beta)
+
+- **Works on Foundry 14** with D&D 5e 6, as well as Foundry 13.
+
 ## 0.16.0 (public beta)
 
 - **Give a handout from the reader.** Press Give on any text or picture page and pick the party or a hero. Press the name again to take it back; the page gets back the sharing it had. Nothing is moved or copied.
